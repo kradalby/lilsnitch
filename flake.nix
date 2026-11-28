@@ -1,25 +1,18 @@
 {
   description = "lilsnitch";
 
-  inputs = {
-    nixpkgs.url = "nixpkgs/nixpkgs-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
-    flake-checks.url = "github:kradalby/flake-checks";
-    flake-checks.inputs.nixpkgs.follows = "nixpkgs";
-  };
-
+  # Inputs are tack pins (.tack/pins.toml); `tack update` moves them.
   outputs =
-    { self
-    , nixpkgs
-    , flake-utils
-    , flake-checks
-    , ...
-    }:
+    { self, ... }@args:
+    let
+      inputs = (import ./.tack) { overrides = args.tackOverrides or { }; };
+      inherit (inputs) nixpkgs flake-utils kranix;
+    in
     flake-utils.lib.eachDefaultSystem (
       system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
-        fc = flake-checks.lib;
+        kn = kranix.lib;
         common = {
           inherit pkgs;
           root = ./.;
@@ -30,15 +23,15 @@
         };
       in
       {
-        packages.default = fc.goBuild common;
+        packages.default = kn.goBuild common;
 
-        formatter = fc.formatter common;
+        formatter = kn.formatter common;
 
         checks = {
-          build = fc.goBuild common;
-          gotest = fc.goTest common;
-          golangci-lint = fc.goLint common;
-          formatting = fc.goFormat common;
+          build = kn.goBuild common;
+          gotest = kn.goTest common;
+          golangci-lint = kn.goLint common;
+          formatting = kn.goFormat common;
         };
 
         devShells.default = pkgs.mkShell {
